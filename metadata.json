@@ -1,0 +1,6 @@
+{
+  "name": "KhelPay",
+  "description": "Instant Free Fire and multi-game top-up storefront for Bangladesh (BD) and global servers with bKash, Nagad, Rocket, and card payments.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

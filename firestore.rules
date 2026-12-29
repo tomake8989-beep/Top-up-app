@@ -1,0 +1,279 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'lamha61806@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidServerCode(code) {
+      return code is string && code in ['BD', 'SG', 'IND', 'MY', 'ID', 'BR', 'MENA', 'GLOBAL'];
+    }
+
+    function isValidGameId(gameId) {
+      return gameId is string && gameId in ['free-fire', 'pubg-mobile', 'mlbb', 'cod-mobile', 'valorant', 'genshin-impact'];
+    }
+
+    function isValidPaymentMethod(method) {
+      return method is string && method in ['bkash', 'nagad', 'rocket', 'upay', 'card', 'binance'];
+    }
+
+    function isValidOrderStatus(status) {
+      return status is string && status in ['pending', 'processing', 'completed', 'cancelled'];
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['userId', 'displayName', 'defaultServer', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'displayName', 'defaultServer', 'createdAt', 'updatedAt'])
+        && isValidId(data.userId)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && isValidServerCode(data.defaultServer)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSavedUid(data) {
+      return data.keys().hasAll(['ownerId', 'gameId', 'gameName', 'serverCode', 'playerUid', 'zoneId', 'label', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'gameId', 'gameName', 'serverCode', 'playerUid', 'zoneId', 'label', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && isValidGameId(data.gameId)
+        && data.gameName is string && data.gameName.size() >= 2 && data.gameName.size() <= 60
+        && isValidServerCode(data.serverCode)
+        && data.playerUid is string && data.playerUid.size() >= 4 && data.playerUid.size() <= 36 && data.playerUid.matches('^[a-zA-Z0-9_#\\-]+$')
+        && data.zoneId is string && data.zoneId.size() <= 16
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 40
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'orderCode', 'ownerId', 'gameId', 'gameName', 'serverCode', 'serverName',
+          'packageId', 'packageName', 'currency', 'amount', 'amountBdt',
+          'playerUid', 'zoneId', 'playerNameNote', 'paymentMethod',
+          'senderNumber', 'trxId', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'orderCode', 'ownerId', 'gameId', 'gameName', 'serverCode', 'serverName',
+          'packageId', 'packageName', 'currency', 'amount', 'amountBdt',
+          'playerUid', 'zoneId', 'playerNameNote', 'paymentMethod',
+          'senderNumber', 'trxId', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.orderCode is string && data.orderCode.size() >= 6 && data.orderCode.size() <= 24 && data.orderCode.matches('^KP-[A-Z0-9]{4,12}$')
+        && isValidId(data.ownerId)
+        && isValidGameId(data.gameId)
+        && data.gameName is string && data.gameName.size() >= 2 && data.gameName.size() <= 60
+        && isValidServerCode(data.serverCode)
+        && data.serverName is string && data.serverName.size() >= 2 && data.serverName.size() <= 40
+        && isValidId(data.packageId) && data.packageId.size() >= 2 && data.packageId.size() <= 64
+        && data.packageName is string && data.packageName.size() >= 2 && data.packageName.size() <= 80
+        && data.currency is string && data.currency in ['BDT', 'USD']
+        && data.amount is number && data.amount > 0 && data.amount <= 500000
+        && data.amountBdt is number && data.amountBdt > 0 && data.amountBdt <= 500000
+        && data.playerUid is string && data.playerUid.size() >= 4 && data.playerUid.size() <= 36 && data.playerUid.matches('^[a-zA-Z0-9_#\\-]+$')
+        && data.zoneId is string && data.zoneId.size() <= 16
+        && data.playerNameNote is string && data.playerNameNote.size() <= 48
+        && isValidPaymentMethod(data.paymentMethod)
+        && data.senderNumber is string && data.senderNumber.size() <= 32
+        && data.trxId is string && data.trxId.size() >= 4 && data.trxId.size() <= 48 && data.trxId.matches('^[a-zA-Z0-9_\\-]+$')
+        && isValidOrderStatus(data.status)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Trusted admin registry (read-only by admins/self, no client writes)
+    match /admins/{adminId} {
+      allow get: if isVerified() && isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+
+    // Customer preferences (no PII emails stored)
+    match /users/{userId} {
+      allow get: if isVerified() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if false;
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && isOwner(userId)
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'defaultServer', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // Saved player UIDs
+    match /savedUids/{uidRecordId} {
+      allow get: if isVerified() && isValidId(uidRecordId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isVerified() && existing().ownerId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(uidRecordId)
+        && isValidSavedUid(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(uidRecordId)
+        && isValidSavedUid(incoming())
+        && isOwner(existing().ownerId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().gameId == existing().gameId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['label', 'playerUid', 'zoneId', 'serverCode', 'updatedAt']);
+      allow delete: if isVerified() && isValidId(uidRecordId) && isOwner(existing().ownerId);
+    }
+
+    // Game top-up orders
+    match /orders/{orderId} {
+      allow get: if isVerified() && isValidId(orderId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerified()
+        && isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().orderCode == existing().orderCode
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && (
+          isAdmin() ||
+          (
+            isOwner(existing().ownerId)
+            && existing().status == 'pending'
+            && incoming().status == 'cancelled'
+          )
+        );
+      allow delete: if false;
+    }
+
+    function isValidPaymentAccounts(accounts) {
+      return accounts is map
+        && accounts.keys().hasAll(['bkash', 'nagad', 'rocket', 'upay', 'card', 'binance'])
+        && accounts.keys().hasOnly(['bkash', 'nagad', 'rocket', 'upay', 'card', 'binance'])
+        && accounts.bkash is string && accounts.bkash.size() >= 1 && accounts.bkash.size() <= 48
+        && accounts.nagad is string && accounts.nagad.size() >= 1 && accounts.nagad.size() <= 48
+        && accounts.rocket is string && accounts.rocket.size() >= 1 && accounts.rocket.size() <= 48
+        && accounts.upay is string && accounts.upay.size() >= 1 && accounts.upay.size() <= 48
+        && accounts.card is string && accounts.card.size() >= 1 && accounts.card.size() <= 48
+        && accounts.binance is string && accounts.binance.size() >= 1 && accounts.binance.size() <= 48;
+    }
+
+    function isValidStoreSettings(data) {
+      return data.keys().hasAll(['announcement', 'maintenanceMode', 'supportContact', 'paymentAccounts', 'updatedAt', 'updatedBy'])
+        && data.keys().hasOnly(['announcement', 'maintenanceMode', 'supportContact', 'paymentAccounts', 'updatedAt', 'updatedBy'])
+        && data.announcement is string && data.announcement.size() <= 160
+        && data.maintenanceMode is bool
+        && data.supportContact is string && data.supportContact.size() <= 64
+        && isValidPaymentAccounts(data.paymentAccounts)
+        && data.updatedAt is timestamp
+        && isValidId(data.updatedBy);
+    }
+
+    function isValidPackageOverride(data, overrideId) {
+      return data.keys().hasAll(['packageId', 'gameId', 'priceBdt', 'priceUsd', 'inStock', 'updatedAt', 'updatedBy'])
+        && data.keys().hasOnly(['packageId', 'gameId', 'priceBdt', 'priceUsd', 'inStock', 'updatedAt', 'updatedBy'])
+        && isValidId(data.packageId) && data.packageId == overrideId
+        && isValidGameId(data.gameId)
+        && data.priceBdt is number && data.priceBdt > 0 && data.priceBdt <= 500000
+        && data.priceUsd is number && data.priceUsd > 0 && data.priceUsd <= 10000
+        && data.inStock is bool
+        && data.updatedAt is timestamp
+        && isValidId(data.updatedBy);
+    }
+
+    function isValidServerConfig(data, serverCode) {
+      return data.keys().hasAll(['code', 'enabled', 'deliveryEta', 'rateMultiplier', 'updatedAt', 'updatedBy'])
+        && data.keys().hasOnly(['code', 'enabled', 'deliveryEta', 'rateMultiplier', 'updatedAt', 'updatedBy'])
+        && isValidServerCode(data.code) && data.code == serverCode
+        && data.enabled is bool
+        && data.deliveryEta is string && data.deliveryEta.size() >= 1 && data.deliveryEta.size() <= 24
+        && data.rateMultiplier is number && data.rateMultiplier >= 0.5 && data.rateMultiplier <= 3.0
+        && data.updatedAt is timestamp
+        && isValidId(data.updatedBy);
+    }
+
+    // Public storefront settings (admin-only writes)
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'storefront';
+      allow list: if false;
+      allow create, update: if isAdmin()
+        && isValidId(settingId)
+        && settingId == 'storefront'
+        && isValidStoreSettings(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Public package price/stock overrides (admin-only writes)
+    match /packageOverrides/{overrideId} {
+      allow get: if isValidId(overrideId);
+      allow list: if true;
+      allow create, update: if isAdmin()
+        && isValidId(overrideId)
+        && isValidPackageOverride(incoming(), overrideId)
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(overrideId);
+    }
+
+    // Public server status & multiplier overrides (admin-only writes)
+    match /serverConfigs/{serverCode} {
+      allow get: if isValidId(serverCode) && isValidServerCode(serverCode);
+      allow list: if true;
+      allow create, update: if isAdmin()
+        && isValidId(serverCode)
+        && isValidServerConfig(incoming(), serverCode)
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(serverCode);
+    }
+  }
+}

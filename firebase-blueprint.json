@@ -1,0 +1,392 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private customer storefront preferences without storing sensitive payment or email PII.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID matching the document ID."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Customer display name."
+        },
+        "defaultServer": {
+          "type": "string",
+          "enum": ["BD", "SG", "IND", "MY", "ID", "BR", "MENA", "GLOBAL"],
+          "description": "Preferred top-up server region."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": ["userId", "displayName", "defaultServer", "createdAt", "updatedAt"]
+    },
+    "SavedUid": {
+      "title": "SavedUid",
+      "description": "Customer-saved player UID entry for fast repeat top-ups.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "gameId": {
+          "type": "string",
+          "enum": ["free-fire", "pubg-mobile", "mlbb", "cod-mobile", "valorant", "genshin-impact"],
+          "description": "Supported game identifier."
+        },
+        "gameName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Human-readable game title."
+        },
+        "serverCode": {
+          "type": "string",
+          "enum": ["BD", "SG", "IND", "MY", "ID", "BR", "MENA", "GLOBAL"],
+          "description": "Game account server region."
+        },
+        "playerUid": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 36,
+          "pattern": "^[a-zA-Z0-9_#\\-]+$",
+          "description": "In-game player UID or Riot ID."
+        },
+        "zoneId": {
+          "type": "string",
+          "maxLength": 16,
+          "description": "Optional Zone ID or tagline for games like MLBB or Valorant."
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Nickname such as Main Account or Guild Alt."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": ["ownerId", "gameId", "gameName", "serverCode", "playerUid", "zoneId", "label", "createdAt", "updatedAt"]
+    },
+    "TopUpOrder": {
+      "title": "TopUpOrder",
+      "description": "Customer top-up purchase record with payment verification reference and delivery status.",
+      "type": "object",
+      "properties": {
+        "orderCode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 24,
+          "pattern": "^KP-[A-Z0-9]{4,12}$",
+          "description": "Readable order tracking code."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the buyer."
+        },
+        "gameId": {
+          "type": "string",
+          "enum": ["free-fire", "pubg-mobile", "mlbb", "cod-mobile", "valorant", "genshin-impact"],
+          "description": "Supported game identifier."
+        },
+        "gameName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Display game name."
+        },
+        "serverCode": {
+          "type": "string",
+          "enum": ["BD", "SG", "IND", "MY", "ID", "BR", "MENA", "GLOBAL"],
+          "description": "Target server code."
+        },
+        "serverName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "description": "Target server display name."
+        },
+        "packageId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Catalog package identifier."
+        },
+        "packageName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Human-readable denomination label."
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["BDT", "USD"],
+          "description": "Display currency used during checkout."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Total amount charged in the checkout currency."
+        },
+        "amountBdt": {
+          "type": "number",
+          "description": "Normalized BDT reference total."
+        },
+        "playerUid": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 36,
+          "pattern": "^[a-zA-Z0-9_#\\-]+$",
+          "description": "Recipient in-game player UID."
+        },
+        "zoneId": {
+          "type": "string",
+          "maxLength": 16,
+          "description": "Optional Zone ID or tagline."
+        },
+        "playerNameNote": {
+          "type": "string",
+          "maxLength": 48,
+          "description": "Optional in-game nickname hint to help verify delivery."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["bkash", "nagad", "rocket", "upay", "card", "binance"],
+          "description": "Selected payment rail."
+        },
+        "senderNumber": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Sender wallet number or card last reference."
+        },
+        "trxId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 48,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Payment transaction reference ID."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "processing", "completed", "cancelled"],
+          "description": "Order fulfillment status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "orderCode",
+        "ownerId",
+        "gameId",
+        "gameName",
+        "serverCode",
+        "serverName",
+        "packageId",
+        "packageName",
+        "currency",
+        "amount",
+        "amountBdt",
+        "playerUid",
+        "zoneId",
+        "playerNameNote",
+        "paymentMethod",
+        "senderNumber",
+        "trxId",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted admin access registry.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "active": {
+          "type": "boolean"
+        }
+      },
+      "required": ["uid", "active"]
+    },
+    "StoreSettings": {
+      "title": "StoreSettings",
+      "description": "Global storefront settings controlled by admin.",
+      "type": "object",
+      "properties": {
+        "announcement": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Optional slim storefront banner message."
+        },
+        "maintenanceMode": {
+          "type": "boolean",
+          "description": "When true, new orders are paused for maintenance."
+        },
+        "supportContact": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Public WhatsApp, Telegram, or email support contact."
+        },
+        "paymentAccounts": {
+          "type": "object",
+          "description": "Map of payment rail IDs to live merchant account numbers."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": ["announcement", "maintenanceMode", "supportContact", "paymentAccounts", "updatedAt", "updatedBy"]
+    },
+    "PackageOverride": {
+      "title": "PackageOverride",
+      "description": "Admin price and stock override for a catalog package.",
+      "type": "object",
+      "properties": {
+        "packageId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "gameId": {
+          "type": "string",
+          "enum": ["free-fire", "pubg-mobile", "mlbb", "cod-mobile", "valorant", "genshin-impact"]
+        },
+        "priceBdt": {
+          "type": "number"
+        },
+        "priceUsd": {
+          "type": "number"
+        },
+        "inStock": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": ["packageId", "gameId", "priceBdt", "priceUsd", "inStock", "updatedAt", "updatedBy"]
+    },
+    "ServerConfig": {
+      "title": "ServerConfig",
+      "description": "Admin status, delivery ETA, and pricing multiplier for a game server.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": ["BD", "SG", "IND", "MY", "ID", "BR", "MENA", "GLOBAL"]
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "deliveryEta": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "rateMultiplier": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": ["code", "enabled", "deliveryEta", "rateMultiplier", "updatedAt", "updatedBy"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Admin UID registry checked by Firestore rules."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private customer preferences keyed by Auth UID."
+    },
+    "/savedUids/{uidRecordId}": {
+      "schema": { "$ref": "#/entities/SavedUid" },
+      "description": "Customer-saved game UIDs scoped by ownerId."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/TopUpOrder" },
+      "description": "Top-up orders scoped to ownerId and accessible to admins."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/StoreSettings" },
+      "description": "Public storefront configuration writable only by admins."
+    },
+    "/packageOverrides/{overrideId}": {
+      "schema": { "$ref": "#/entities/PackageOverride" },
+      "description": "Public package price and stock overrides writable only by admins."
+    },
+    "/serverConfigs/{serverCode}": {
+      "schema": { "$ref": "#/entities/ServerConfig" },
+      "description": "Public server availability and pricing multipliers writable only by admins."
+    }
+  }
+}
